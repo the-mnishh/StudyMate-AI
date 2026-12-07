@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Learning Tasks{% endblock %}
+{% block page_heading %}Learning Tasks Organizer{% endblock %}
+{% block page_subheading %}Track assignments, exam revisions, and daily study milestones{% endblock %}
+
+{% block content %}
+<div class="two-col-grid">
+    <!-- Add New Task -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Add Learning Task</h3>
+        </div>
+        <form method="POST" action="{{ url_for('tasks') }}">
+            <div class="form-group">
+                <label for="taskTitle">Task Title</label>
+                <input type="text" id="taskTitle" name="title" placeholder="e.g., Complete OS Deadlock Assignment" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="taskSubject">Subject</label>
+                    <input type="text" id="taskSubject" name="subject" placeholder="e.g., Operating Systems" value="General">
+                </div>
+                <div class="form-group">
+                    <label for="taskPriority">Priority</label>
+                    <select id="taskPriority" name="priority">
+                        <option value="High">High</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="taskDueDate">Target Due Date (Optional)</label>
+                <input type="date" id="taskDueDate" name="due_date">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Add Task</button>
+        </form>
+    </div>
+
+    <!-- Task List -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Your Tasks ({{ tasks|length }})</h3>
+            <div style="display: flex; gap: 6px;">
+                <a href="{{ url_for('tasks', status='all') }}" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+                <a href="{{ url_for('tasks', status='pending') }}" class="btn btn-sm {% if status_filter == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">Pending</a>
+                <a href="{{ url_for('tasks', status='completed') }}" class="btn btn-sm {% if status_filter == 'completed' %}btn-primary{% else %}btn-secondary{% endif %}">Completed</a>
+            </div>
+        </div>
+
+        {% if tasks %}
+            <div class="item-list">
+                {% for task in tasks %}
+                <div class="list-row {% if task.is_completed %}completed-row{% endif %}">
+                    <div>
+                        <div class="task-title" style="font-weight: 600; font-size: 0.95rem;">{{ task.title }}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+                            <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                            {{ task.subject }}
+                            {% if task.due_date %}&bull; Due {{ task.due_date }}{% endif %}
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <form method="POST" action="{{ url_for('toggle_task', task_id=task.id) }}">
+                            <button type="submit" class="btn btn-secondary btn-sm">
+                                {% if task.is_completed %}Undo{% else %}Complete{% endif %}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('delete_task', task_id=task.id) }}" onsubmit="return confirm('Delete this task?');">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: var(--text-muted); font-size: 0.92rem;">No tasks found in this view. Add a study task on the left to stay organized!</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}AI Study Studio{% endblock %}
+{% block page_heading %}AI Study Studio{% endblock %}
+{% block page_subheading %}Powered by Google Gemini ({{ gemini_model }}) — Notes, Summaries, Quizzes, Outlines &amp; Schedules{% endblock %}
+
+{% block content %}
+{% if not api_configured %}
+<div class="alert {% if demo_mode %}alert-warning{% else %}alert-danger{% endif %}" style="margin-bottom: 18px;">
+    {% if demo_mode %}
+        <strong>Demo Mode Active:</strong> <code>GEMINI_API_KEY</code> is not set in <code>.env</code>. Responses below are clearly labeled sample previews, not real Gemini AI outputs.
+    {% else %}
+        <strong>Gemini API Key Missing:</strong> Add <code>GEMINI_API_KEY</code> to your <code>.env</code> file and restart Flask (or set <code>DEMO_MODE=True</code> to preview the UI).
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Mode Selector Tabs -->
+<div class="mode-tabs" role="tablist">
+    {% for mode_key, mode_info in feature_modes.items() %}
+    <button
+        type="button"
+        class="mode-tab {% if form_values.feature_type == mode_key %}active{% endif %}"
+        data-mode="{{ mode_key }}"
+        data-desc="{{ mode_info.description }}"
+        data-placeholder="{{ mode_info.placeholder }}"
+    >
+        {{ mode_info.label }}
+    </button>
+    {% endfor %}
+</div>
+
+<div class="studio-grid">
+    <!-- Left Column: Input Form -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Study Input</h3>
+        </div>
+        <p id="modeDescription" style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">
+            {{ feature_modes[form_values.feature_type].description }}
+        </p>
+
+        <div id="studioAlert" class="hidden" style="margin-bottom: 14px;"></div>
+
+        <form id="studioForm" method="POST" action="{{ url_for('studio') }}" enctype="multipart/form-data">
+            <input type="hidden" id="featureTypeInput" name="feature_type" value="{{ form_values.feature_type }}">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="subjectInput">Subject / Course</label>
+                    <input type="text" id="subjectInput" name="subject" value="{{ form_values.subject }}" placeholder="e.g., Database Management Systems">
+                </div>
+                <div class="form-group">
+                    <label for="difficultyInput">Depth / Level</label>
+                    <select id="difficultyInput" name="difficulty_level">
+                        <option value="Beginner" {% if form_values.difficulty_level == 'Beginner' %}selected{% endif %}>Beginner (Simple)</option>
+                        <option value="Intermediate" {% if form_values.difficulty_level == 'Intermediate' %}selected{% endif %}>Intermediate (Balanced)</option>
+                        <option value="Exam-Ready" {% if form_values.difficulty_level == 'Exam-Ready' %}selected{% endif %}>Exam-Ready (Detailed)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Extra Fields Shown Only for Study Schedule Mode -->
+            <div id="scheduleExtraFields" class="form-row {% if form_values.feature_type != 'schedule' %}hidden{% endif %}">
+                <div class="form-group">
+                    <label for="daysInput">Days Available</label>
+                    <input type="number" id="daysInput" name="days_available" min="1" max="60" value="{{ form_values.days_available }}">
+                </div>
+                <div class="form-group">
+                    <label for="hoursInput">Study Hours / Day</label>
+                    <input type="number" id="hoursInput" name="hours_per_day" min="1" max="16" value="{{ form_values.hours_per_day }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="contentInput">Study Material, Topic, or Prompt</label>
+                <textarea id="contentInput" name="content" rows="8" placeholder="{{ feature_modes[form_values.feature_type].placeholder }}">{{ form_values.content }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="attachmentInput">Attach Study File (Optional &mdash; .txt, .md, .pdf, .docx, .csv)</label>
+                <div class="file-upload-box">
+                    <input type="file" id="attachmentInput" name="attachment" accept=".txt,.md,.pdf,.docx,.csv,.json">
+                    <div id="attachmentMeta" class="file-meta hidden">
+                        <span id="attachmentName" class="file-chip"></span>
+                        <button type="button" id="removeAttachmentBtn" class="btn btn-secondary btn-sm">Remove</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="submit" id="generateBtn" class="btn btn-primary" style="flex: 1;">
+                    <span id="generateSpinner" class="spinner hidden"></span>
+                    <span id="generateBtnText">Generate with Gemini AI</span>
+                </button>
+                <button type="button" id="clearStudioBtn" class="btn btn-secondary">Clear</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Right Column: AI Output -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Generated Output</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="copyOutputBtn" class="btn btn-secondary btn-sm">Copy</button>
+                <button type="button" id="downloadOutputBtn" class="btn btn-secondary btn-sm">Download .txt</button>
+                <button
+                    type="button"
+                    id="bookmarkOutputBtn"
+                    class="btn btn-secondary btn-sm"
+                    data-record-id="{{ saved_record.id if saved_record else '' }}"
+                    {% if not saved_record %}disabled{% endif %}
+                >
+                    {% if saved_record and saved_record.is_bookmarked %}Bookmarked &#9733;{% else %}Save / Bookmark{% endif %}
+                </button>
+            </div>
+        </div>
+
+        <textarea id="rawOutputHolder" class="hidden">{{ ai_result.output if ai_result and ai_result.success else '' }}</textarea>
+
+        <div id="aiOutputBox" class="ai-output-box">
+            {% if ai_result and ai_result.success %}
+                <div class="js-markdown-render" data-raw="{{ ai_result.output }}"></div>
+            {% else %}
+                <p style="color: var(--text-muted);">
+                    Choose an AI mode on the top, enter your topic or study text on the left, and click <strong>Generate with Gemini AI</strong>. All generated outputs are automatically logged to your History.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

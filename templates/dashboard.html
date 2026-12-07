@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Welcome back, {{ current_user.full_name.split()[0] }}{% endblock %}
+{% block page_subheading %}Goal: {{ current_user.study_goal }}{% endblock %}
+
+{% block content %}
+{% if not api_configured and not demo_mode %}
+<div class="alert alert-warning" style="margin-bottom: 20px;">
+    <strong>Setup Required:</strong> Your <code>GEMINI_API_KEY</code> is not set in <code>.env</code> yet. Add your key from Google AI Studio (or set <code>DEMO_MODE=True</code>) to run AI generations.
+</div>
+{% endif %}
+
+<!-- Productivity Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">AI Materials Generated</div>
+        <div class="stat-value">{{ stats.total_records }}</div>
+        <div class="stat-sub">Notes, summaries &amp; quizzes</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Bookmarked Library</div>
+        <div class="stat-value">{{ stats.bookmarked_count }}</div>
+        <div class="stat-sub">Saved for quick revision</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Pending Tasks</div>
+        <div class="stat-value">{{ stats.pending_tasks }}</div>
+        <div class="stat-sub">Assignments &amp; study items</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Task Completion</div>
+        <div class="stat-value">{{ stats.completion_rate }}%</div>
+        <div class="stat-sub">{{ stats.completed_tasks }} completed overall</div>
+    </div>
+</div>
+
+<!-- Quick Launch AI Tools -->
+<div class="card" style="margin-bottom: 24px;">
+    <div class="card-header">
+        <h3>AI Study Studio — Quick Launch</h3>
+        <a href="{{ url_for('studio') }}" class="btn btn-primary btn-sm">Open Studio</a>
+    </div>
+    <div class="quick-actions-grid" style="margin-bottom: 0;">
+        {% for mode_key, mode_info in feature_modes.items() %}
+        <a href="{{ url_for('research') if mode_key == 'research' else url_for('studio', mode=mode_key) }}" class="action-tile">
+            <strong>{{ mode_info.label }}</strong>
+            <span>{{ mode_info.description }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Recent AI Activity & Upcoming Tasks -->
+<div class="two-col-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3>Recent AI Activity</h3>
+            <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+        {% if recent_records %}
+            <div class="item-list">
+                {% for rec in recent_records %}
+                <div class="list-row">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.92rem;">{{ rec.title }}</div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
+                            <span class="badge badge-primary">{{ feature_modes[rec.feature_type].label if rec.feature_type in feature_modes else rec.feature_type }}</span>
+                            {% if rec.is_demo %}<span class="badge badge-demo">Demo</span>{% endif %}
+                            &bull; {{ rec.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                        </div>
+                    </div>
+                    <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">Open</a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No AI study materials generated yet. Launch the AI Study Studio to create your first notes!</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Upcoming Learning Tasks</h3>
+            <a href="{{ url_for('tasks') }}" class="btn btn-secondary btn-sm">Manage Tasks</a>
+        </div>
+        {% if upcoming_tasks %}
+            <div class="item-list">
+                {% for task in upcoming_tasks %}
+                <div class="list-row">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.92rem;">{{ task.title }}</div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
+                            <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                            {{ task.subject }}
+                            {% if task.due_date %}&bull; Due {{ task.due_date }}{% endif %}
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ url_for('toggle_task', task_id=task.id) }}">
+                        <button type="submit" class="btn btn-secondary btn-sm">Done</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">You have no pending tasks. Add assignments or revision goals in Learning Tasks.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

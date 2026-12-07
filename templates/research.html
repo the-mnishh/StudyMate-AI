@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Research Check{% endblock %}
+{% block page_heading %}Research &amp; Integrity Checker{% endblock %}
+{% block page_subheading %}Verify plagiarism source overlap, citation gaps, and AI vs. Humanized writing percentage{% endblock %}
+
+{% block content %}
+{% if not api_configured %}
+<div class="alert {% if demo_mode %}alert-warning{% else %}alert-danger{% endif %}" style="margin-bottom: 18px;">
+    {% if demo_mode %}
+        <strong>Demo Mode Active:</strong> Stylometric &amp; n-gram overlap scores are calculated locally, while the qualitative AI review is a Demo Mode preview.
+    {% else %}
+        <strong>Gemini API Key Missing:</strong> Add <code>GEMINI_API_KEY</code> in <code>.env</code> (or set <code>DEMO_MODE=True</code> to test local stylometric &amp; overlap metrics).
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="studio-grid">
+    <!-- Left Column: Research Input -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Research Draft &amp; Source</h3>
+        </div>
+
+        <div id="researchAlert" class="hidden" style="margin-bottom: 14px;"></div>
+
+        <form id="researchForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="researchSubject">Research Field / Topic</label>
+                <input type="text" id="researchSubject" name="subject" placeholder="e.g., Machine Learning in Healthcare" value="Academic Research">
+            </div>
+
+            <div class="form-group">
+                <label for="researchDraft">Your Research Draft / Paragraph (up to 25,000 words)</label>
+                <textarea id="researchDraft" name="draft_text" rows="7" placeholder="Paste your research paper section, abstract, or assignment draft here..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="researchAttachmentInput">Or Attach Research File (.txt, .md, .pdf, .docx)</label>
+                <div class="file-upload-box">
+                    <input type="file" id="researchAttachmentInput" name="attachment" accept=".txt,.md,.pdf,.docx,.csv,.json">
+                    <div id="researchAttachmentMeta" class="file-meta hidden">
+                        <span id="researchAttachmentName" class="file-chip"></span>
+                        <button type="button" id="removeResearchAttachmentBtn" class="btn btn-secondary btn-sm">Remove</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="researchReference">Reference / Source Text (Optional — for Direct Plagiarism Overlap %)</label>
+                <textarea id="researchReference" name="reference_text" rows="4" placeholder="Paste a reference article or source paragraph here to measure exact 4-gram text overlap..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" id="researchBtn" class="btn btn-primary" style="flex: 1;">
+                    <span id="researchSpinner" class="spinner hidden"></span>
+                    <span id="researchBtnText">Run Research Integrity Check</span>
+                </button>
+                <button type="button" id="clearResearchBtn" class="btn btn-secondary">Clear</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Right Column: Metrics & Report -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Verification Results</h3>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" id="copyResearchBtn" class="btn btn-secondary btn-sm">Copy Report</button>
+                <button
+                    type="button"
+                    id="bookmarkResearchBtn"
+                    class="btn btn-secondary btn-sm"
+                    data-record-id=""
+                    disabled
+                >
+                    Save / Bookmark
+                </button>
+            </div>
+        </div>
+
+        <!-- 3 Metric Cards -->
+        <div class="research-metrics-grid">
+            <div class="metric-box">
+                <span class="metric-label">Humanized %</span>
+                <strong id="metricHumanized" class="metric-val text-success">--%</strong>
+                <div class="progress-track"><div id="barHumanized" class="progress-fill fill-success" style="width: 0%;"></div></div>
+            </div>
+            <div class="metric-box">
+                <span class="metric-label">AI-Pattern %</span>
+                <strong id="metricAi" class="metric-val text-warning">--%</strong>
+                <div class="progress-track"><div id="barAi" class="progress-fill fill-warning" style="width: 0%;"></div></div>
+            </div>
+            <div class="metric-box">
+                <span class="metric-label">Source Overlap %</span>
+                <strong id="metricOverlap" class="metric-val text-primary">--</strong>
+                <div class="progress-track"><div id="barOverlap" class="progress-fill fill-primary" style="width: 0%;"></div></div>
+            </div>
+        </div>
+
+        <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 14px;">
+            Note: Humanized/AI % combines local stylometric burstiness &amp; phrasing heuristics with Gemini review. Source Overlap % measures exact 4-gram overlap against your pasted reference text (web-wide matching requires external indexers like Turnitin/Crossref).
+        </p>
+
+        <textarea id="rawResearchHolder" class="hidden"></textarea>
+        <div id="researchOutputBox" class="ai-output-box" style="min-height: 260px;">
+            <p style="color: var(--text-muted);">
+                Paste your research draft on the left and click <strong>Run Research Integrity Check</strong> to inspect originality, citation gaps, and AI vs. Humanized writing metrics.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}History &amp; Library{% endblock %}
+{% block page_heading %}History &amp; Saved Library{% endblock %}
+{% block page_subheading %}Review, filter, bookmark, or delete your AI-generated study materials{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<div class="card" style="margin-bottom: 20px;">
+    <form method="GET" action="{{ url_for('history') }}" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end;">
+        <div style="flex: 1; min-width: 200px;">
+            <label for="searchQ">Search Notes or Subject</label>
+            <input type="text" id="searchQ" name="q" value="{{ search_query }}" placeholder="Search by title, subject, or keyword...">
+        </div>
+        <div style="min-width: 180px;">
+            <label for="modeFilter">AI Mode</label>
+            <select id="modeFilter" name="mode">
+                <option value="all" {% if mode_filter == 'all' %}selected{% endif %}>All Modes</option>
+                {% for mode_key, mode_info in feature_modes.items() %}
+                <option value="{{ mode_key }}" {% if mode_filter == mode_key %}selected{% endif %}>{{ mode_info.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 10px;">
+                <input type="checkbox" name="saved" value="1" {% if saved_only %}checked{% endif %}>
+                Bookmarked Only
+            </label>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{{ url_for('history') }}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Records List -->
+{% if records %}
+    <div class="item-list">
+        {% for rec in records %}
+        <div class="card">
+            <div class="card-header" style="margin-bottom: 10px;">
+                <div>
+                    <h3 style="margin-bottom: 4px;">{{ rec.title }}</h3>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">
+                        <span class="badge badge-primary">{{ feature_modes[rec.feature_type].label if rec.feature_type in feature_modes else rec.feature_type }}</span>
+                        <span class="badge badge-low">{{ rec.difficulty_level }}</span>
+                        {% if rec.is_demo %}<span class="badge badge-demo">Demo Mode</span>{% endif %}
+                        &bull; {{ rec.subject }} &bull; {{ rec.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-sm js-toggle-bookmark"
+                        data-id="{{ rec.id }}"
+                        onclick="toggleHistoryBookmark(this)"
+                    >
+                        {% if rec.is_bookmarked %}Bookmarked &#9733;{% else %}Bookmark{% endif %}
+                    </button>
+                    <form method="POST" action="{{ url_for('delete_record', record_id=rec.id) }}" onsubmit="return confirm('Delete this study record permanently?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                </div>
+            </div>
+
+            <details>
+                <summary style="cursor: pointer; font-weight: 600; font-size: 0.88rem; color: var(--primary); margin-bottom: 10px;">
+                    View Full AI Output &amp; Original Prompt
+                </summary>
+                <div style="background: #f1f5f9; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 12px;">
+                    <strong>Your Input:</strong> {{ rec.input_text }}
+                </div>
+                <div class="ai-output-box js-markdown-render" data-raw="{{ rec.ai_output }}"></div>
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card" style="text-align: center; padding: 40px;">
+        <h3 style="margin-bottom: 8px;">No study records found</h3>
+        <p style="color: var(--text-muted); margin-bottom: 16px;">Generate study notes, summaries, or revision questions in the AI Study Studio.</p>
+        <a href="{{ url_for('studio') }}" class="btn btn-primary">Go to AI Study Studio</a>
+    </div>
+{% endif %}
+
+<script>
+async function toggleHistoryBookmark(btn) {
+    const id = btn.getAttribute("data-id");
+    const res = await fetch(`/api/record/${id}/bookmark`, { method: "POST" });
+    const data = await res.json();
+    if (data.success) {
+        btn.innerHTML = data.is_bookmarked ? "Bookmarked &#9733;" : "Bookmark";
+    }
+}
+</script>
+{% endblock %}

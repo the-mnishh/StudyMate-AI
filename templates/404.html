@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+    <div class="auth-card" style="text-align: center;">
+        <div class="auth-logo">404</div>
+        <h1 style="margin-bottom: 8px;">Page Not Found</h1>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">The page you are looking for does not exist or has been moved.</p>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Return to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

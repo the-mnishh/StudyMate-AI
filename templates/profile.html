@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Settings{% endblock %}
+{% block page_heading %}Profile &amp; Settings{% endblock %}
+{% block page_subheading %}Manage your student account, study goals, and security settings{% endblock %}
+
+{% block content %}
+<div class="two-col-grid">
+    <!-- Update Profile -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Student Profile</h3>
+            <span class="badge badge-primary">@{{ current_user.username }}</span>
+        </div>
+        <form method="POST" action="{{ url_for('profile') }}">
+            <input type="hidden" name="action" value="update_profile">
+
+            <div class="form-group">
+                <label for="fullName">Full Name</label>
+                <input type="text" id="fullName" name="full_name" value="{{ current_user.full_name }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" value="{{ current_user.email }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="course">Course / Department</label>
+                <input type="text" id="course" name="course" value="{{ current_user.course }}">
+            </div>
+
+            <div class="form-group">
+                <label for="studyGoal">Current Study Goal</label>
+                <input type="text" id="studyGoal" name="study_goal" value="{{ current_user.study_goal }}">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+    </div>
+
+    <!-- Security & System Status -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card">
+            <div class="card-header">
+                <h3>Change Password</h3>
+            </div>
+            <form method="POST" action="{{ url_for('profile') }}">
+                <input type="hidden" name="action" value="change_password">
+
+                <div class="form-group">
+                    <label for="currentPassword">Current Password</label>
+                    <input type="password" id="currentPassword" name="current_password" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="newPassword">New Password</label>
+                        <input type="password" id="newPassword" name="new_password" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm New Password</label>
+                        <input type="password" id="confirmPassword" name="confirm_password" minlength="6" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-secondary">Update Password</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>AI &amp; Account Status</h3>
+            </div>
+            <p style="font-size: 0.9rem; margin-bottom: 10px;">
+                <strong>Active Gemini Model:</strong> <code>{{ gemini_model }}</code>
+            </p>
+            <p style="font-size: 0.9rem; margin-bottom: 14px;">
+                <strong>API Status:</strong>
+                {% if api_configured %}
+                    <span class="badge badge-low">Connected</span>
+                {% elif demo_mode %}
+                    <span class="badge badge-demo">Demo Mode</span>
+                {% else %}
+                    <span class="badge badge-high">Not Configured (.env)</span>
+                {% endif %}
+            </p>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger">Sign Out of StudyMate AI</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
